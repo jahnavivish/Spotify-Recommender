@@ -28,7 +28,7 @@ function App() {
   useEffect(() => {
     if (searchQuery.length === 0) return;
 
-    let cancelled = false;
+    const controller = new AbortController();
 
     setSearchLoading(true);
 
@@ -41,7 +41,7 @@ function App() {
     timeoutRef.current = setTimeout(() => {
       searchTracks(searchQuery).then(
         (data: TrackData[]) => {
-          if (cancelled) return;
+          if (controller.signal.aborted) return;
           setSearchLoading(false);
           setSearchResults(data);
         },
@@ -49,16 +49,17 @@ function App() {
     }, 200); // 500ms delay
 
     return () => {
-      cancelled = true;
+      controller.abort();
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
     }
   }, [searchQuery]);
 
-  // start downloading the track data right away so the first search is fast
+  // start loading track data right away
+
   useEffect(() => {
-    loadDataset().catch(console.error);
+    loadDataset();
   }, []);
 
   // when search input blur, perform recommend
@@ -69,20 +70,20 @@ function App() {
   useEffect(() => {
     if (!track) return;
 
-    let cancelled = false;
+    const controller = new AbortController();
 
     setRecommendationsLoading(true);
 
     recommendTracks(track.track_id).then(
       (data: TrackData[]) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setRecommendationsLoading(false);
         setRecommendations(data.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0)));
       },
     );
 
     return () => {
-      cancelled = true;
+      controller.abort();
     }
   }, [track]);
 

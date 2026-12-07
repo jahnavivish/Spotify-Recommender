@@ -21,18 +21,14 @@ const Track = ({
   const [displayImage, setDisplayImage] = useState<{ url: string } | null>(null);
 
   useEffect(() => {
-    // Spotify's public oEmbed endpoint gives album art without any API credentials
-    let cancelled = false;
-    setDisplayImage(null);
-    fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/track/${trackId}`)}`)
-      .then(res => res.ok ? res.json() : null)
+    fetch(`https://open.spotify.com/oembed?url=https://open.spotify.com/track/${trackId}`)
+      .then(res => res.json())
       .then(data => {
-        if (!cancelled && data?.thumbnail_url) setDisplayImage({url: data.thumbnail_url});
+        if (!data?.thumbnail_url)
+          return;
+
+        setDisplayImage({url: data.thumbnail_url});
       })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
   }, [trackId]);
 
   const seconds = Math.floor(duration / 1000) % 60;

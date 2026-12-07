@@ -1,17 +1,22 @@
-import os
-import time
+from os import path
 
-import requests
-from flask import Flask, send_from_directory, send_file, request, jsonify
+from flask import Flask, send_from_directory, send_file, request
 import pandas as pd
+import kagglehub
+from fuzzywuzzy import fuzz
 
-# alg.py downloads the dataset and builds the model; reuse its DataFrame so the
-# 1M-row CSV is only held in memory once and indices line up with the model.
-from alg import df, get_song_recommendations
+from alg import get_song_recommendations
 
-SPOTIFY_CLIENT_ID = os.environ.get("SPOTIFY_CLIENT_ID", "")
-SPOTIFY_CLIENT_SECRET = os.environ.get("SPOTIFY_CLIENT_SECRET", "")
-_spotify_token = {"value": "", "expires_at": 0.0}
+# Download latest version
+dataset_path = kagglehub.dataset_download("amitanshjoshi/spotify-1million-tracks")
+
+print("Path to dataset files:", dataset_path)
+
+df = pd.read_csv(
+    path.join(dataset_path, "spotify_data.csv"),
+    header=0,  # Specify the row to use as column names (default is the first row)
+    index_col=None,  # Specify a column to use as the index (default is None)
+)
 
 app = Flask(__name__)
 
@@ -47,27 +52,6 @@ def recommend():
     recommendations = get_song_recommendations(song_idx=idx)
 
     return recommendations.to_dict(orient='records')
-
-
-@app.route("/api/spotify-token", methods=['GET'])
-def spotify_token():
-    """Hands the browser a short-lived Spotify token so the client secret never leaves the server."""
-    if not SPOTIFY_CLIENT_ID or not SPOTIFY_CLIENT_SECRET:
-        return jsonify({"access_token": ""})
-
-    if time.time() >= _spotify_token["expires_at"]:
-        res = requests.post(
-            "https://accounts.spotify.com/api/token",
-            data={"grant_type": "client_credentials"},
-            auth=(SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET),
-            timeout=10,
-        )
-        res.raise_for_status()
-        body = res.json()
-        _spotify_token["value"] = body["access_token"]
-        _spotify_token["expires_at"] = time.time() + body.get("expires_in", 3600) - 60
-
-    return jsonify({"access_token": _spotify_token["value"]})
 
 
 @app.route('/')
