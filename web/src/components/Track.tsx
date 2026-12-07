@@ -6,7 +6,6 @@ const Track = ({
                 trackId,
                 title,
                 artist,
-                token,
                 duration,
                 loading,
                 distance,
@@ -15,45 +14,26 @@ const Track = ({
   trackId: string,
   title: string,
   artist: string,
-  token: string,
   duration: number,
   loading?: boolean,
   distance?: number,
 }) => {
-  const [displayImage, setDisplayImage] = useState<{
-    url: string,
-    width: number,
-    height: number,
-  } | null>(null);
+  const [displayImage, setDisplayImage] = useState<{ url: string } | null>(null);
 
   useEffect(() => {
-    fetch(`https://api.spotify.com/v1/tracks/${trackId}`, {
-      headers: {
-        "Authorization": `Bearer ${token}`
-      }
-    }).then(res => res.json())
+    // Spotify's public oEmbed endpoint gives album art without any API credentials
+    let cancelled = false;
+    setDisplayImage(null);
+    fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/track/${trackId}`)}`)
+      .then(res => res.ok ? res.json() : null)
       .then(data => {
-        if (!data?.album?.images)
-          return;
-
-        const images = data.album.images as ({
-          url: string,
-          width: number,
-          height: number,
-        })[];
-
-        // find smallest area
-        let displayImage: typeof images[0] | null = null;
-        for (const image of images) {
-          if (!displayImage)
-            displayImage = image;
-          else if (displayImage.width * displayImage.height > image.width * image.height) {
-            displayImage = image;
-          }
-        }
-        setDisplayImage(displayImage);
+        if (!cancelled && data?.thumbnail_url) setDisplayImage({url: data.thumbnail_url});
       })
-  }, [token, trackId]);
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [trackId]);
 
   const seconds = Math.floor(duration / 1000) % 60;
   const minutes = Math.floor(duration / (60 * 1000)) % 60;

@@ -4,6 +4,7 @@ import Card from "./components/Card.tsx";
 import {useEffect, useRef, useState} from "react";
 import Track from "./components/Track.tsx";
 import Info from "./components/Info.tsx";
+import {loadDataset, recommendTracks, searchTracks} from "./recommender.ts";
 
 export type TrackData = {
   track_id: string;
@@ -17,7 +18,6 @@ function App() {
   const [showInfo, setShowInfo] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [counter, setCounter] = useState(0);
-  const [token, setToken] = useState("");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<TrackData[]>([]);
@@ -28,7 +28,7 @@ function App() {
   useEffect(() => {
     if (searchQuery.length === 0) return;
 
-    const controller = new AbortController();
+    let cancelled = false;
 
     setSearchLoading(true);
 
@@ -39,10 +39,9 @@ function App() {
 
     // Set a new timeout to update throttled input after 500ms
     timeoutRef.current = setTimeout(() => {
-      fetch(`/api/search?query=${encodeURIComponent(searchQuery)}`, {
-        signal: controller.signal
-      }).then(res => res.json()).then(
+      searchTracks(searchQuery).then(
         (data: TrackData[]) => {
+          if (cancelled) return;
           setSearchLoading(false);
           setSearchResults(data);
         },
@@ -50,23 +49,17 @@ function App() {
     }, 200); // 500ms delay
 
     return () => {
-      controller.abort();
+      cancelled = true;
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
     }
   }, [searchQuery]);
 
-  // token
-
+  // start downloading the track data right away so the first search is fast
   useEffect(() => {
-    if (!token) {
-      fetch(`/api/spotify-token`).then(res => res.json())
-        .then(res => {
-          setToken(res.access_token);
-        })
-    }
-  }, [token]);
+    loadDataset().catch(console.error);
+  }, []);
 
   // when search input blur, perform recommend
   const [track, setTrack] = useState<TrackData | null>(null);
@@ -76,21 +69,20 @@ function App() {
   useEffect(() => {
     if (!track) return;
 
-    const controller = new AbortController();
+    let cancelled = false;
 
     setRecommendationsLoading(true);
 
-    fetch(`/api/recommend?track_id=${track.track_id}`, {
-      signal: controller.signal
-    }).then(res => res.json()).then(
+    recommendTracks(track.track_id).then(
       (data: TrackData[]) => {
+        if (cancelled) return;
         setRecommendationsLoading(false);
         setRecommendations(data.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0)));
       },
     );
 
     return () => {
-      controller.abort();
+      cancelled = true;
     }
   }, [track]);
 
@@ -115,7 +107,6 @@ function App() {
                     <h5 style={{marginLeft: "0.30625rem", marginBottom: "0.25rem", marginTop: "0.125rem"}}>Showing
                       Recommendations For:</h5>
                     <Track trackId={track.track_id} artist={track.artist_name} duration={track.duration_ms}
-                           token={token}
                            title={track.track_name} onClick={() => {
                       window.open(`https://open.spotify.com/track/${track.track_id}`, '_blank')
                     }}/>
@@ -128,7 +119,6 @@ function App() {
                                                                                     title={track.track_name}
                                                                                     artist={track.artist_name}
                                                                                     distance={track.distance}
-                                                                                    token={token}
                                                                                     duration={track.duration_ms}
                                                                                     loading={recommendationsLoading}
                                                                                     onClick={() => {
@@ -147,7 +137,6 @@ function App() {
                                                                                    trackId={track.track_id}
                                                                                    title={track.track_name}
                                                                                    artist={track.artist_name}
-                                                                                   token={token}
                                                                                    duration={track.duration_ms}
                                                                                    loading={searchLoading}
                                                                                    onClick={() => {
