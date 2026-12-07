@@ -47,7 +47,7 @@ ADJUSTED_FEATURE_WEIGHTS = {
 }
 
 # Drop rows with missing values if any
-df = df.dropna(subset=feature_columns)
+df = df.dropna(subset=feature_columns).reset_index(drop=True)
 
 # Extract and scale features
 X = df[feature_columns].values

@@ -24,7 +24,7 @@ function App() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [interacting, setInteracting] = useState(false);
 
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (searchQuery.length === 0) return;
 
@@ -39,7 +39,7 @@ function App() {
 
     // Set a new timeout to update throttled input after 500ms
     timeoutRef.current = setTimeout(() => {
-      fetch(`/api/search?query=${searchQuery}`, {
+      fetch(`/api/search?query=${encodeURIComponent(searchQuery)}`, {
         signal: controller.signal
       }).then(res => res.json()).then(
         (data: TrackData[]) => {
@@ -61,13 +61,7 @@ function App() {
 
   useEffect(() => {
     if (!token) {
-      fetch(`https://accounts.spotify.com/api/token`, {
-        method: 'POST',
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body: "grant_type=client_credentials&client_id=db36956f61154accb6c0e5d690c9b3e0&client_secret=2a8f4124cf4b4fdca11f19400ba59a77"
-      }).then(res => res.json())
+      fetch(`/api/spotify-token`).then(res => res.json())
         .then(res => {
           setToken(res.access_token);
         })

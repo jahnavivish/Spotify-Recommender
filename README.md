@@ -1,3 +1,13 @@
+---
+title: Dream Team Recommender
+emoji: 🎵
+colorFrom: green
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Dream Team Recommender
 Created by "The Dream Team" for Dr. Simmon's FQ ECS 170 Class at University of California - Davis.
 
@@ -32,3 +42,13 @@ yarn
 
 yarn build
 ```
+
+# Deploy (Docker / Hugging Face Spaces)
+The included `Dockerfile` builds the frontend, bakes in the dataset, and serves everything with gunicorn on `$PORT` (default 7860).
+
+```sh
+docker build -t dream-team-recommender .
+docker run -p 7860:7860 -e SPOTIFY_CLIENT_ID=... -e SPOTIFY_CLIENT_SECRET=... dream-team-recommender
+```
+
+Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` as environment variables/secrets to show album art (optional).
