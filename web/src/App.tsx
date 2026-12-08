@@ -108,7 +108,7 @@ function App() {
                     <h5 style={{marginLeft: "0.30625rem", marginBottom: "0.25rem", marginTop: "0.125rem"}}>Showing
                       Recommendations For:</h5>
                     <Track trackId={track.track_id} artist={track.artist_name} duration={track.duration_ms}
-                           title={track.track_name} onClick={() => {
+                           title={track.track_name} tooltip={"Open in Spotify"} onClick={() => {
                       window.open(`https://open.spotify.com/track/${track.track_id}`, '_blank')
                     }}/>
 
@@ -122,6 +122,7 @@ function App() {
                                                                                     distance={track.distance}
                                                                                     duration={track.duration_ms}
                                                                                     loading={recommendationsLoading}
+                                                                                    tooltip={"Open in Spotify"}
                                                                                     onClick={() => {
                                                                                       window.open(`https://open.spotify.com/track/${track.track_id}`, '_blank')
                                                                                     }}/>) : (
