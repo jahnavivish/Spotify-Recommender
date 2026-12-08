@@ -154,7 +154,7 @@ function App() {
           <h5 className={styles.Footer}>
             Created by "The Dream Team" for Dr. Simmon's FQ ECS 170 Class
             &nbsp;
-            <a href={"https://github.com/samuelili/ecs-170-dream-team"} target={"_blank"}>GitHub</a>
+            <a href={"https://github.com/jahnavivish/Spotify-Recommender"} target={"_blank"}>GitHub</a>
             <button onClick={() => setShowInfo(true)} style={{display: "block", margin: "0.5rem auto 0"}}>More Info</button>
           </h5>
         </>)}
